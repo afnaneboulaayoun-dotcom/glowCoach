@@ -1,0 +1,767 @@
+import React, { useState, useEffect, useRef } from "react";
+import { Sparkles, ChevronRight, ChevronLeft, Check, Dumbbell, Home as HomeIcon, Heart } from "lucide-react";
+
+/* ---------------------------------------------------------
+   OPCIONES DEL CUESTIONARIO
+--------------------------------------------------------- */
+const OBJETIVOS = [
+  { id: "masa-muscular", emoji: "🍑", label: "Ganar masa muscular" },
+  { id: "perder-grasa", emoji: "🔥", label: "Perder grasa" },
+  { id: "tonificar", emoji: "✨", label: "Tonificar" },
+  { id: "saludable", emoji: "❤️", label: "Sentirme más saludable" },
+];
+
+const TIPOS = [
+  { id: "gym", emoji: "🏋️", label: "Solo gimnasio" },
+  { id: "hybrid-run", emoji: "🏃", label: "Gym + Running" },
+];
+
+const HYBRID_DAYS = [
+  { id: "1", label: "1 día" },
+  { id: "2", label: "2 días" },
+  { id: "3", label: "3 días" },
+  { id: "4", label: "4+ días" },
+];
+
+const HYBRID_GOALS = [
+  { id: "empezar", label: "Empezar a correr" },
+  { id: "resistencia", label: "Mejorar resistencia" },
+  { id: "5k", label: "Preparar un 5K" },
+  { id: "10k", label: "Preparar un 10K" },
+  { id: "bienestar", label: "Correr por bienestar" },
+];
+
+const DIAS_FUERZA = [2, 3, 4, 5, 6];
+const DURACIONES = [30, 45, 60, 75, 90];
+
+const LUGARES = [
+  { id: "gym", emoji: "🏋️", label: "Gimnasio" },
+  { id: "home", emoji: "🏠", label: "Casa" },
+];
+
+const EXPERIENCIAS = [
+  { id: "principiante", label: "Principiante", desc: "Estoy empezando o retomando" },
+  { id: "intermedia", label: "Intermedia", desc: "Tengo algo de base" },
+  { id: "avanzada", label: "Avanzada", desc: "Entreno con regularidad hace tiempo" },
+];
+
+const PRIORIDADES = [
+  { id: "gluteos", emoji: "🍑", label: "Glúteos" },
+  { id: "piernas", emoji: "🦵", label: "Piernas" },
+  { id: "espalda", emoji: "🫶", label: "Espalda" },
+  { id: "brazos", emoji: "💪", label: "Brazos" },
+  { id: "core", emoji: "🩷", label: "Core" },
+  { id: "completo", emoji: "🏋️", label: "Cuerpo completo" },
+];
+
+/* ---------------------------------------------------------
+   BASE DE EJERCICIOS
+--------------------------------------------------------- */
+const EXERCISES = {
+  pecho: [
+    { name: "Press banca con mancuernas", equip: ["gym", "home"] },
+    { name: "Press inclinado con mancuernas", equip: ["gym", "home"] },
+    { name: "Flexiones", equip: ["gym", "home"] },
+    { name: "Aperturas con mancuerna", equip: ["gym", "home"] },
+  ],
+  espalda: [
+    { name: "Jalón al pecho", equip: ["gym"] },
+    { name: "Remo con mancuerna", equip: ["gym", "home"] },
+    { name: "Remo en máquina", equip: ["gym"] },
+    { name: "Superman", equip: ["gym", "home"] },
+  ],
+  pierna: [
+    { name: "Sentadilla goblet", equip: ["gym", "home"] },
+    { name: "Peso muerto rumano", equip: ["gym", "home"] },
+    { name: "Zancadas caminando", equip: ["gym", "home"] },
+    { name: "Sentadilla búlgara", equip: ["gym", "home"] },
+    { name: "Prensa de piernas", equip: ["gym"] },
+    { name: "Hip thrust", equip: ["gym", "home"] },
+    { name: "Patada de glúteo en polea", equip: ["gym"] },
+    { name: "Puente de glúteo", equip: ["gym", "home"] },
+    { name: "Abducción de cadera", equip: ["gym", "home"] },
+  ],
+  hombro: [
+    { name: "Press de hombro con mancuernas", equip: ["gym", "home"] },
+    { name: "Elevaciones laterales", equip: ["gym", "home"] },
+    { name: "Elevaciones frontales", equip: ["gym", "home"] },
+  ],
+  biceps: [
+    { name: "Curl con mancuernas", equip: ["gym", "home"] },
+    { name: "Curl martillo", equip: ["gym", "home"] },
+  ],
+  triceps: [
+    { name: "Press francés", equip: ["gym", "home"] },
+    { name: "Fondos en banco", equip: ["gym", "home"] },
+    { name: "Extensión de tríceps en polea", equip: ["gym"] },
+  ],
+  core: [
+    { name: "Plancha", equip: ["gym", "home"] },
+    { name: "Elevación de piernas", equip: ["gym", "home"] },
+    { name: "Russian twist", equip: ["gym", "home"] },
+    { name: "Rueda abdominal", equip: ["gym", "home"] },
+  ],
+};
+
+const GROUP_LABELS = { pecho: "Pecho", espalda: "Espalda", pierna: "Pierna", hombro: "Hombro", biceps: "Bíceps", triceps: "Tríceps", core: "Core" };
+
+const GOAL_PARAMS = {
+  "masa-muscular": { sets: 4, reps: "8-12", rest: 75 },
+  "perder-grasa": { sets: 3, reps: "12-15", rest: 40 },
+  tonificar: { sets: 3, reps: "15-18", rest: 35 },
+  saludable: { sets: 3, reps: "12-15", rest: 45 },
+};
+
+const SPLITS = {
+  2: [["pierna", "core"], ["pecho", "espalda", "hombro"]],
+  3: [["pecho", "hombro", "triceps"], ["espalda", "biceps"], ["pierna", "core"]],
+  4: [["pierna", "core"], ["espalda", "biceps"], ["pierna"], ["pecho", "hombro", "triceps"]],
+  5: [["pierna", "core"], ["espalda", "biceps"], ["pierna"], ["pecho", "hombro"], ["core", "triceps"]],
+  6: [["pierna", "core"], ["espalda", "biceps"], ["pierna"], ["pecho", "hombro", "triceps"], ["pierna", "core"], ["espalda", "biceps"]],
+};
+
+// Base de nº de ejercicios según minutos disponibles; se ajusta luego por nivel y prioridad, siempre entre 4 y 8
+const BASE_MAX_EXERCISES = { 30: 4, 45: 5, 60: 6, 75: 7, 90: 8 };
+
+const PRIORITY_GROUP_MAP = { gluteos: "pierna", piernas: "pierna", espalda: "espalda", brazos: ["biceps", "triceps"], core: "core" };
+
+function computeMaxExercises(duracion, experiencia, groups, prioridad) {
+  let max = BASE_MAX_EXERCISES[Number(duracion)] || 6;
+  if (experiencia === "avanzada") max += 1;
+  if (experiencia === "principiante") max -= 1;
+  const hasPriorityGroup = prioridad.some((p) => {
+    const mapped = PRIORITY_GROUP_MAP[p];
+    if (!mapped) return false;
+    return Array.isArray(mapped) ? mapped.some((m) => groups.includes(m)) : groups.includes(mapped);
+  });
+  if (hasPriorityGroup) max += 1;
+  return Math.min(8, Math.max(4, max));
+}
+
+const WEEKDAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+
+// Planes de sesión de running: varían entre continuo, series, fartlek, tempo... según el objetivo, y rotan entre los días de running de la semana
+const RUNNING_PLANS = {
+  empezar: [
+    { tipo: "Caminar-trotar", detalle: "8 x (2 min trote suave + 2 min caminar)", duracion: "25 min" },
+    { tipo: "Trote continuo suave", detalle: "Ritmo cómodo, sin parar", duracion: "20 min" },
+  ],
+  resistencia: [
+    { tipo: "Continuo", detalle: "Ritmo moderado y constante", duracion: "35 min" },
+    { tipo: "Fartlek", detalle: "Alterna 3 min rápido + 2 min suave, 5 series", duracion: "30 min" },
+    { tipo: "Tempo run", detalle: "15 min suave + 15 min a ritmo firme", duracion: "30 min" },
+  ],
+  "5k": [
+    { tipo: "Series", detalle: "6 x 400m fuerte con 90s de descanso", duracion: "~30 min con calentamiento" },
+    { tipo: "Rodaje continuo", detalle: "5 km a ritmo constante", duracion: "~28-32 min" },
+    { tipo: "Fartlek", detalle: "Alterna 2 min fuerte + 2 min suave, 6 series", duracion: "25 min" },
+  ],
+  "10k": [
+    { tipo: "Rodaje largo", detalle: "8-10 km a ritmo suave", duracion: "50-60 min" },
+    { tipo: "Series", detalle: "5 x 1000m a ritmo fuerte con 2 min de descanso", duracion: "~40 min" },
+    { tipo: "Tempo run", detalle: "20 min a ritmo constante y exigente", duracion: "35 min con calentamiento" },
+  ],
+  bienestar: [
+    { tipo: "Trote libre", detalle: "A tu ritmo, sin presión ni cronómetro", duracion: "20-30 min" },
+    { tipo: "Paseo activo + trote suave", detalle: "Combina caminar y trotar como te apetezca", duracion: "25 min" },
+  ],
+};
+
+/* ---------------------------------------------------------
+   MOTOR DE REGLAS: genera la rutina base
+--------------------------------------------------------- */
+function dayLabel(groups, prioridad) {
+  let label = groups.map((g) => GROUP_LABELS[g]).join(" + ");
+  if (groups.includes("pierna") && prioridad.includes("gluteos") && !label.includes("Glúteo")) {
+    label = label.replace("Pierna", "Pierna + Glúteo");
+  }
+  return label;
+}
+
+function pickExercises(groups, lugar, prioridad, target) {
+  const boosted = ["gluteos", "piernas"].some((p) => prioridad.includes(p));
+  const pools = {};
+  groups.forEach((group) => {
+    let pool = (EXERCISES[group] || []).filter((e) => e.equip.includes(lugar));
+    if (group === "pierna" && boosted) {
+      pool = [...pool].sort((a, b) => {
+        const aGlute = /glúteo|hip thrust|abducción/i.test(a.name) ? -1 : 0;
+        const bGlute = /glúteo|hip thrust|abducción/i.test(b.name) ? -1 : 0;
+        return aGlute - bGlute;
+      });
+    }
+    pools[group] = pool.map((e) => ({ ...e, group }));
+  });
+
+  const picked = [];
+  // primera pasada: al menos 1 ejercicio de cada grupo del día
+  groups.forEach((g) => { if (pools[g] && pools[g].length) picked.push(pools[g].shift()); });
+  // segunda pasada: reparto round-robin hasta llegar al objetivo (4-8), sin repetir
+  let progress = true;
+  while (picked.length < target && progress) {
+    progress = false;
+    for (const g of groups) {
+      if (picked.length >= target) break;
+      if (pools[g] && pools[g].length) {
+        picked.push(pools[g].shift());
+        progress = true;
+      }
+    }
+  }
+  return picked.slice(0, target);
+}
+
+function buildWeeklyPlan(fuerzaCount, runningCount) {
+  let effFuerza = fuerzaCount;
+  let effRunning = runningCount;
+  if (effFuerza + effRunning > 6) {
+    const excess = effFuerza + effRunning - 6;
+    effRunning = Math.max(0, effRunning - excess);
+  }
+  const total = effFuerza + effRunning;
+  const restCount = Math.max(1, 7 - total);
+  let restIdx = [];
+  if (restCount === 1) restIdx = [3];
+  else {
+    const gap = 7 / (restCount + 1);
+    for (let i = 1; i <= restCount; i++) restIdx.push(Math.min(6, Math.round(gap * i)));
+  }
+  restIdx = [...new Set(restIdx)];
+  const trainIdx = WEEKDAYS.map((_, i) => i).filter((i) => !restIdx.includes(i));
+
+  const runningPositions = new Set();
+  if (effRunning > 0) {
+    const step = trainIdx.length / effRunning;
+    for (let i = 0; i < effRunning; i++) runningPositions.add(Math.floor(step * i + step / 2));
+  }
+
+  return { effFuerza, effRunning, restIdx, trainIdx, runningPositions };
+}
+
+function generateBaseRoutine(answers) {
+  const fuerzaCount = Number(answers.diasFuerza);
+  const isHybrid = answers.tipo === "hybrid-run";
+  const runningCount = isHybrid ? Number(answers.hybridDays === "4" ? 4 : answers.hybridDays) : 0;
+  const { effFuerza, effRunning, restIdx, trainIdx, runningPositions } = buildWeeklyPlan(fuerzaCount, runningCount);
+
+  const splitGroups = SPLITS[Math.min(6, Math.max(2, effFuerza))] || SPLITS[3];
+  const params = { ...GOAL_PARAMS[answers.objetivo] };
+  if (answers.experiencia === "principiante") params.sets = Math.max(2, params.sets - 1);
+  if (answers.experiencia === "avanzada") params.sets = params.sets + 1;
+
+  const runningPlanPool = RUNNING_PLANS[answers.hybridGoal] || RUNNING_PLANS.bienestar;
+
+  let fuerzaPointer = 0;
+  let runningPointer = 0;
+  const days = WEEKDAYS.map((day, i) => {
+    if (restIdx.includes(i)) return { day, type: "rest" };
+    const slotPos = trainIdx.indexOf(i);
+    if (runningPositions.has(slotPos)) {
+      const plan = runningPlanPool[runningPointer % runningPlanPool.length];
+      runningPointer++;
+      return { day, type: "running", label: plan.tipo, detalle: plan.detalle, duracion: plan.duracion };
+    }
+    const groups = splitGroups[fuerzaPointer % splitGroups.length];
+    fuerzaPointer++;
+    const target = computeMaxExercises(answers.duracion, answers.experiencia, groups, answers.prioridad);
+    const exercises = pickExercises(groups, answers.lugar, answers.prioridad, target).map((ex) => ({
+      name: ex.name,
+      sets: params.sets,
+      reps: params.reps,
+      rest: `${params.rest}s`,
+    }));
+    return { day, type: "fuerza", label: dayLabel(groups, answers.prioridad), exercises };
+  });
+
+  return { days, effFuerza, effRunning };
+}
+
+/* ---------------------------------------------------------
+   PERSONALIZACIÓN CON IA
+--------------------------------------------------------- */
+async function personalizeWithAI(answers, baseRoutine) {
+  const prompt = `Eres GlowCoach, una entrenadora personal cercana, cálida y motivadora (nunca militar ni exigente). Hablas de tú, con cariño, y nunca juzgas. Te doy una rutina base ya calculada y el perfil de la usuaria. Tu trabajo:
+1. Si tiene lesión o limitación, ajusta o sustituye ejercicios de riesgo para esa zona (mantén el mismo formato de datos).
+2. En los días de tipo "fuerza", cada día debe tener entre 4 y 8 ejercicios en total (nunca menos de 4 ni más de 8); si hace falta, ajusta la lista respetando ese rango y el grupo muscular priorizado por la usuaria.
+3. En los días de tipo "running", conserva y si hace falta ajusta los campos "label" (tipo de sesión: continuo, series, fartlek, tempo...), "detalle" (estructura concreta: series, km, minutos) y "duracion" (duración total aproximada), siempre coherentes con el objetivo de running de la usuaria.
+4. Añade una nota corta (máx 12 palabras, cálida, sin presión) a cada día de tipo "fuerza" o "running".
+5. Escribe un "coachMessage" general y motivador (máx 20 palabras) que la haga sentir que este plan es solo para ella.
+
+Perfil:
+- Objetivo: ${answers.objetivo}
+- Tipo de entrenamiento elegido: ${answers.tipo}
+- Experiencia: ${answers.experiencia}
+- Duración por sesión: ${answers.duracion} min
+- Lugar: ${answers.lugar}
+- Prioriza: ${answers.prioridad.join(", ") || "cuerpo completo"}
+- Lesión o limitación: ${answers.lesion === "si" ? (answers.lesionDetalle || "sí, sin detalle") : "no"}
+
+Rutina base (JSON):
+${JSON.stringify(baseRoutine.days)}
+
+Responde SOLO con JSON válido, sin texto adicional ni markdown, con este formato exacto:
+{"days":[{"day":"string","type":"fuerza|running|rest","label":"string opcional","note":"string opcional","detalle":"string opcional solo si type es running","duracion":"string opcional solo si type es running","exercises":[{"name":"string","sets":number,"reps":"string","rest":"string"}]}],"coachMessage":"string"}`;
+
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: 1200,
+      messages: [{ role: "user", content: prompt }],
+    }),
+  });
+  const data = await response.json();
+  const text = data.content.map((b) => b.text || "").join("");
+  const clean = text.replace(/```json|```/g, "").trim();
+  return JSON.parse(clean);
+}
+
+/* ---------------------------------------------------------
+   COMPONENTES DE UI
+--------------------------------------------------------- */
+function ProgressBar({ value }) {
+  return (
+    <div className="progress-track">
+      <div className="progress-fill" style={{ width: `${value}%` }} />
+    </div>
+  );
+}
+
+function OptionPill({ emoji, label, desc, selected, onClick, multi }) {
+  return (
+    <button className={`pill ${selected ? "pill-selected" : ""}`} onClick={onClick}>
+      {emoji && <span className="pill-emoji">{emoji}</span>}
+      <span className="pill-text">
+        <span className="pill-label">{label}</span>
+        {desc && <span className="pill-desc">{desc}</span>}
+      </span>
+      {multi && <span className={`pill-check ${selected ? "pill-check-on" : ""}`}>{selected && <Check size={12} strokeWidth={3} />}</span>}
+    </button>
+  );
+}
+
+/* ---------------------------------------------------------
+   APP PRINCIPAL
+--------------------------------------------------------- */
+const LOADING_MESSAGES = [
+  "Analizando tus respuestas...",
+  "Diseñando tu entrenamiento...",
+  "Ajustando el volumen semanal...",
+  "Seleccionando los mejores ejercicios...",
+  "Preparando tu plan...",
+];
+
+export default function App() {
+  const [phase, setPhase] = useState("splash");
+  const [stepIndex, setStepIndex] = useState(0);
+  const [answers, setAnswers] = useState({
+    objetivo: "", tipo: "", hybridDays: "", hybridGoal: "",
+    diasFuerza: 3, duracion: 60, lugar: "", experiencia: "",
+    prioridad: [], lesion: "", lesionDetalle: "",
+  });
+  const [result, setResult] = useState(null);
+  const [loadingMsgIdx, setLoadingMsgIdx] = useState(0);
+
+  useEffect(() => {
+    const t = setTimeout(() => setPhase("onboarding"), 2200);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (phase !== "loading") return;
+    const iv = setInterval(() => setLoadingMsgIdx((i) => (i + 1) % LOADING_MESSAGES.length), 1100);
+    return () => clearInterval(iv);
+  }, [phase]);
+
+  const isHybrid = answers.tipo === "hybrid-run";
+
+  const steps = [
+    "objetivo", "tipo",
+    ...(isHybrid ? ["hybridDays", "hybridGoal"] : []),
+    "diasFuerza", "duracion", "lugar", "experiencia", "prioridad", "lesion", "confirm",
+  ];
+
+  const canAdvance = () => {
+    const s = steps[stepIndex];
+    if (s === "objetivo") return !!answers.objetivo;
+    if (s === "tipo") return !!answers.tipo;
+    if (s === "hybridDays") return !!answers.hybridDays;
+    if (s === "hybridGoal") return !!answers.hybridGoal;
+    if (s === "diasFuerza") return !!answers.diasFuerza;
+    if (s === "duracion") return !!answers.duracion;
+    if (s === "lugar") return !!answers.lugar;
+    if (s === "experiencia") return !!answers.experiencia;
+    if (s === "prioridad") return answers.prioridad.length > 0;
+    if (s === "lesion") return !!answers.lesion;
+    return true;
+  };
+
+  const next = () => {
+    if (stepIndex < steps.length - 1) setStepIndex(stepIndex + 1);
+    else generar();
+  };
+  const back = () => stepIndex > 0 && setStepIndex(stepIndex - 1);
+
+  function toggleMulti(id) {
+    setAnswers((a) => {
+      const has = a.prioridad.includes(id);
+      return { ...a, prioridad: has ? a.prioridad.filter((p) => p !== id) : [...a.prioridad, id] };
+    });
+  }
+
+  async function generar() {
+    setPhase("loading");
+    const base = generateBaseRoutine(answers);
+    let final;
+    try {
+      final = await personalizeWithAI(answers, base);
+    } catch (e) {
+      final = { days: base.days, coachMessage: "Tu rutina está lista, ¡hecha con cariño para ti! ✨" };
+    }
+    setResult({ ...final, meta: { effFuerza: base.effFuerza, effRunning: base.effRunning } });
+    setPhase("result");
+  }
+
+  function reiniciar() {
+    setStepIndex(0);
+    setAnswers({ objetivo: "", tipo: "", hybridDays: "", hybridGoal: "", diasFuerza: 3, duracion: 60, lugar: "", experiencia: "", prioridad: [], lesion: "", lesionDetalle: "" });
+    setResult(null);
+    setPhase("onboarding");
+  }
+
+  const objetivoInfo = OBJETIVOS.find((o) => o.id === answers.objetivo);
+  const tipoInfo = TIPOS.find((t) => t.id === answers.tipo);
+  const experienciaInfo = EXPERIENCIAS.find((e) => e.id === answers.experiencia);
+
+  return (
+    <div className="glow-root">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+        .glow-root {
+          --brand: #F6C8D4;
+          --brand-deep: #EFAFC2;
+          --secondary: #DCCEF9;
+          --bg: #FFF9FB;
+          --card: #FFF2F5;
+          --text: #2C2C2C;
+          --text-secondary: #7B7B86;
+          --success: #A8E6CF;
+          --error: #F28B82;
+          font-family: 'Inter', sans-serif;
+          background: var(--bg);
+          color: var(--text);
+          min-height: 640px;
+          max-width: 420px;
+          margin: 0 auto;
+          border-radius: 28px;
+          overflow: hidden;
+          position: relative;
+          box-shadow: 0 20px 60px rgba(246,200,212,0.35);
+        }
+        .glow-root * { box-sizing: border-box; }
+        .heading { font-family: 'Poppins', sans-serif; font-weight: 600; }
+
+        /* SPLASH */
+        .splash { height: 640px; display:flex; flex-direction:column; align-items:center; justify-content:center; background: linear-gradient(160deg, var(--brand) 0%, var(--secondary) 100%); }
+        .splash-logo { font-family:'Poppins',sans-serif; font-weight:700; font-size:32px; color:#fff; letter-spacing:0.5px; display:flex; align-items:center; gap:8px; animation: pulseIn 1.8s ease-in-out infinite; }
+        @keyframes pulseIn { 0%,100% { transform: scale(1); opacity:0.95; } 50% { transform: scale(1.05); opacity:1; } }
+
+        /* SHARED SCREEN WRAP */
+        .screen { padding: 32px 24px 24px; min-height: 640px; display:flex; flex-direction:column; }
+
+        /* ONBOARDING */
+        .onboarding { justify-content:center; align-items:center; text-align:center; background: linear-gradient(180deg, var(--card) 0%, var(--bg) 55%); }
+        .onboarding-icon { width:64px; height:64px; border-radius:50%; background: linear-gradient(135deg, var(--brand), var(--secondary)); display:flex; align-items:center; justify-content:center; margin-bottom:22px; }
+        .onboarding-title { font-size:24px; line-height:1.3; margin-bottom:12px; }
+        .onboarding-sub { color: var(--text-secondary); font-size:14.5px; line-height:1.6; margin-bottom:32px; max-width:300px; }
+
+        /* BUTTONS */
+        .btn { border:none; border-radius:20px; padding:16px 24px; font-family:'Poppins',sans-serif; font-weight:600; font-size:14.5px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition: all .2s; }
+        .btn-primary { background: var(--brand); color: #fff; box-shadow: 0 8px 20px rgba(246,200,212,0.55); width:100%; }
+        .btn-primary:hover { background: var(--brand-deep); transform: translateY(-1px); }
+        .btn-primary:disabled { opacity:0.4; cursor:not-allowed; transform:none; box-shadow:none; }
+        .btn-ghost { background: #fff; border:1.5px solid var(--brand); color: var(--text); }
+        .btn-ghost:hover { background: var(--card); }
+
+        /* QUESTIONNAIRE */
+        .q-header { margin-bottom: 26px; }
+        .progress-track { height:6px; background: var(--card); border-radius:8px; overflow:hidden; margin-bottom: 30px; }
+        .progress-fill { height:100%; background: linear-gradient(90deg, var(--brand), var(--secondary)); border-radius:8px; transition: width .4s ease; }
+        .q-title { font-size:21px; margin-bottom:20px; line-height:1.35; }
+        .q-body { flex:1; overflow-y:auto; }
+
+        .pill { width:100%; display:flex; align-items:center; gap:12px; text-align:left; background: #fff; border:1.5px solid #F0E4E8; border-radius:18px; padding:14px 16px; cursor:pointer; margin-bottom:10px; transition: all .15s; }
+        .pill:hover { border-color: var(--brand); }
+        .pill-selected { border-color: var(--brand); background: var(--card); box-shadow: 0 4px 14px rgba(246,200,212,0.35); }
+        .pill-emoji { font-size:20px; }
+        .pill-text { display:flex; flex-direction:column; flex:1; }
+        .pill-label { font-size:14.5px; font-weight:500; }
+        .pill-desc { font-size:12px; color: var(--text-secondary); margin-top:2px; }
+        .pill-check { width:20px; height:20px; border-radius:6px; border:1.5px solid #E5D5DA; display:flex; align-items:center; justify-content:center; color:#fff; flex-shrink:0; }
+        .pill-check-on { background: var(--brand); border-color: var(--brand); }
+
+        .chip-row { display:flex; gap:10px; flex-wrap:wrap; }
+        .chip { min-width:52px; padding:12px 16px; border-radius:16px; border:1.5px solid #F0E4E8; background:#fff; font-family:'Poppins',sans-serif; font-weight:600; font-size:14px; cursor:pointer; transition: all .15s; }
+        .chip:hover { border-color: var(--brand); }
+        .chip-selected { background: var(--brand); border-color: var(--brand); color:#fff; }
+
+        .field textarea { width:100%; border:1.5px solid #F0E4E8; border-radius:16px; padding:14px 16px; font-family:'Inter',sans-serif; font-size:14px; color: var(--text); resize:none; }
+        .field textarea:focus { outline:none; border-color: var(--brand); }
+
+        .nav-row { display:flex; gap:12px; margin-top: 22px; }
+
+        /* LOADING */
+        .loading-screen { justify-content:center; align-items:center; text-align:center; }
+        .loading-orb { width:84px; height:84px; border-radius:50%; background: linear-gradient(135deg, var(--brand), var(--secondary)); margin-bottom:26px; animation: breathe 1.6s ease-in-out infinite; display:flex; align-items:center; justify-content:center; }
+        @keyframes breathe { 0%,100% { transform: scale(1); box-shadow: 0 0 0 rgba(246,200,212,0.4); } 50% { transform: scale(1.12); box-shadow: 0 0 30px rgba(246,200,212,0.5); } }
+        .loading-text { font-family:'Poppins',sans-serif; font-weight:500; font-size:15px; color: var(--text-secondary); min-height:22px; }
+
+        /* RESULT */
+        .result-header { margin-bottom: 20px; }
+        .result-title { font-size:23px; margin-bottom:6px; }
+        .result-sub { color: var(--text-secondary); font-size:13.5px; }
+        .coach-msg { background: linear-gradient(135deg, var(--card), #fff); border:1px solid var(--brand); border-radius:18px; padding:16px 18px; font-size:14px; font-style:italic; color: var(--text); margin: 18px 0; }
+
+        .summary-grid { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom: 22px; }
+        .summary-card { background: var(--card); border-radius:16px; padding:12px 14px; }
+        .summary-label { font-size:10.5px; color: var(--text-secondary); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px; }
+        .summary-value { font-family:'Poppins',sans-serif; font-weight:600; font-size:13.5px; }
+
+        .section-title { font-family:'Poppins',sans-serif; font-weight:600; font-size:15px; margin: 18px 0 10px; }
+        .week-strip { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; margin-bottom:18px; }
+        .week-chip { flex-shrink:0; min-width:74px; border-radius:14px; padding:10px 8px; text-align:center; background: #fff; border:1.5px solid #F0E4E8; }
+        .week-chip-rest { background: var(--card); border-color: var(--card); }
+        .week-chip-running { background: var(--secondary); border-color: var(--secondary); }
+        .week-chip-day { font-size:10px; color: var(--text-secondary); margin-bottom:4px; }
+        .week-chip-label { font-family:'Poppins',sans-serif; font-weight:600; font-size:11px; line-height:1.3; }
+
+        .day-card { background:#fff; border:1.5px solid #F0E4E8; border-radius:18px; padding:16px; margin-bottom:12px; }
+        .day-card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+        .day-card-day { font-family:'Poppins',sans-serif; font-weight:600; font-size:14px; }
+        .day-card-tag { font-size:11px; padding:3px 10px; border-radius:10px; background: var(--card); color: var(--text); }
+        .day-card-note { font-size:12px; color: var(--text-secondary); margin-bottom:12px; font-style:italic; }
+        .ex-row { display:flex; justify-content:space-between; padding:8px 0; border-top:1px solid #F5EAEE; font-size:13px; }
+        .ex-data { color: var(--brand-deep); font-weight:600; font-size:12px; }
+        .rest-card { text-align:center; padding:10px; color: var(--text-secondary); font-size:12.5px; }
+      `}</style>
+
+      {phase === "splash" && (
+        <div className="splash">
+          <div className="splash-logo"><Sparkles size={28} /> GlowCoach</div>
+        </div>
+      )}
+
+      {phase === "onboarding" && (
+        <div className="screen onboarding">
+          <div className="onboarding-icon"><Sparkles size={28} color="#fff" /></div>
+          <div className="onboarding-title heading">Tu rutina perfecta empieza aquí ✨</div>
+          <div className="onboarding-sub">Responde unas preguntas y GlowCoach diseñará un plan adaptado a tus objetivos, experiencia y disponibilidad.</div>
+          <button className="btn btn-primary" onClick={() => setPhase("questionnaire")}>Crear mi rutina <ChevronRight size={16} /></button>
+        </div>
+      )}
+
+      {phase === "questionnaire" && (
+        <div className="screen">
+          <ProgressBar value={((stepIndex + 1) / steps.length) * 100} />
+          <div className="q-body">
+            {steps[stepIndex] === "objetivo" && (
+              <div>
+                <div className="q-title heading">¿Cuál es tu objetivo principal?</div>
+                {OBJETIVOS.map((o) => (
+                  <OptionPill key={o.id} emoji={o.emoji} label={o.label} selected={answers.objetivo === o.id} onClick={() => setAnswers({ ...answers, objetivo: o.id })} />
+                ))}
+              </div>
+            )}
+
+            {steps[stepIndex] === "tipo" && (
+              <div>
+                <div className="q-title heading">¿Qué tipo de entrenamiento quieres hacer?</div>
+                {TIPOS.map((t) => (
+                  <OptionPill key={t.id} emoji={t.emoji} label={t.label} selected={answers.tipo === t.id} onClick={() => setAnswers({ ...answers, tipo: t.id })} />
+                ))}
+              </div>
+            )}
+
+            {steps[stepIndex] === "hybridDays" && (
+              <div>
+                <div className="q-title heading">¿Cuántos días corres?</div>
+                <div className="chip-row">
+                  {HYBRID_DAYS.map((h) => (
+                    <button key={h.id} className={`chip ${answers.hybridDays === h.id ? "chip-selected" : ""}`} onClick={() => setAnswers({ ...answers, hybridDays: h.id })}>{h.label}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {steps[stepIndex] === "hybridGoal" && (
+              <div>
+                <div className="q-title heading">¿Cuál es tu objetivo con el running?</div>
+                {HYBRID_GOALS.map((g) => (
+                  <OptionPill key={g.id} label={g.label} selected={answers.hybridGoal === g.id} onClick={() => setAnswers({ ...answers, hybridGoal: g.id })} />
+                ))}
+              </div>
+            )}
+
+            {steps[stepIndex] === "diasFuerza" && (
+              <div>
+                <div className="q-title heading">¿Cuántos días quieres entrenar fuerza?</div>
+                <div className="chip-row">
+                  {DIAS_FUERZA.map((d) => (
+                    <button key={d} className={`chip ${answers.diasFuerza === d ? "chip-selected" : ""}`} onClick={() => setAnswers({ ...answers, diasFuerza: d })}>{d}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {steps[stepIndex] === "duracion" && (
+              <div>
+                <div className="q-title heading">¿Cuánto tiempo tienes por sesión?</div>
+                <div className="chip-row">
+                  {DURACIONES.map((d) => (
+                    <button key={d} className={`chip ${answers.duracion === d ? "chip-selected" : ""}`} onClick={() => setAnswers({ ...answers, duracion: d })}>{d}'</button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {steps[stepIndex] === "lugar" && (
+              <div>
+                <div className="q-title heading">¿Dónde entrenas?</div>
+                {LUGARES.map((l) => (
+                  <OptionPill key={l.id} emoji={l.emoji} label={l.label} selected={answers.lugar === l.id} onClick={() => setAnswers({ ...answers, lugar: l.id })} />
+                ))}
+              </div>
+            )}
+
+            {steps[stepIndex] === "experiencia" && (
+              <div>
+                <div className="q-title heading">¿Cuál es tu experiencia?</div>
+                {EXPERIENCIAS.map((e) => (
+                  <OptionPill key={e.id} label={e.label} desc={e.desc} selected={answers.experiencia === e.id} onClick={() => setAnswers({ ...answers, experiencia: e.id })} />
+                ))}
+              </div>
+            )}
+
+            {steps[stepIndex] === "prioridad" && (
+              <div>
+                <div className="q-title heading">¿Qué parte del cuerpo quieres priorizar?</div>
+                {PRIORIDADES.map((p) => (
+                  <OptionPill key={p.id} emoji={p.emoji} label={p.label} multi selected={answers.prioridad.includes(p.id)} onClick={() => toggleMulti(p.id)} />
+                ))}
+              </div>
+            )}
+
+            {steps[stepIndex] === "lesion" && (
+              <div>
+                <div className="q-title heading">¿Tienes alguna lesión o limitación?</div>
+                <div className="chip-row" style={{ marginBottom: 16 }}>
+                  <button className={`chip ${answers.lesion === "no" ? "chip-selected" : ""}`} onClick={() => setAnswers({ ...answers, lesion: "no", lesionDetalle: "" })}>No</button>
+                  <button className={`chip ${answers.lesion === "si" ? "chip-selected" : ""}`} onClick={() => setAnswers({ ...answers, lesion: "si" })}>Sí</button>
+                </div>
+                {answers.lesion === "si" && (
+                  <div className="field">
+                    <textarea rows={4} placeholder="Cuéntanos un poco más, así lo tenemos en cuenta (opcional)" value={answers.lesionDetalle} onChange={(e) => setAnswers({ ...answers, lesionDetalle: e.target.value })} />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {steps[stepIndex] === "confirm" && (
+              <div style={{ textAlign: "center", paddingTop: 20 }}>
+                <div className="onboarding-icon" style={{ margin: "0 auto 20px" }}><Sparkles size={26} color="#fff" /></div>
+                <div className="q-title heading">¡Todo listo!</div>
+                <div className="onboarding-sub" style={{ margin: "0 auto" }}>Con esto ya sé todo lo que necesito para crear un plan pensado solo para ti.</div>
+              </div>
+            )}
+          </div>
+
+          <div className="nav-row">
+            {stepIndex > 0 && <button className="btn btn-ghost" onClick={back}><ChevronLeft size={16} /></button>}
+            <button className="btn btn-primary" onClick={next} disabled={!canAdvance()}>
+              {steps[stepIndex] === "confirm" ? "Crear mi rutina" : "Continuar"} <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {phase === "loading" && (
+        <div className="screen loading-screen">
+          <div className="loading-orb"><Sparkles size={30} color="#fff" /></div>
+          <div className="loading-text">✨ {LOADING_MESSAGES[loadingMsgIdx]}</div>
+        </div>
+      )}
+
+      {phase === "result" && result && (
+        <div className="screen" style={{ overflowY: "auto" }}>
+          <div className="result-header">
+            <div className="result-title heading">Tu rutina está lista 🎉</div>
+            <div className="result-sub">Hemos creado un plan completamente adaptado a ti.</div>
+          </div>
+
+          {result.coachMessage && <div className="coach-msg">"{result.coachMessage}"</div>}
+
+          <div className="summary-grid">
+            <div className="summary-card">
+              <div className="summary-label">Objetivo</div>
+              <div className="summary-value">{objetivoInfo?.emoji} {objetivoInfo?.label}</div>
+            </div>
+            <div className="summary-card">
+              <div className="summary-label">Nivel</div>
+              <div className="summary-value">{experienciaInfo?.label}</div>
+            </div>
+            <div className="summary-card">
+              <div className="summary-label">Modalidad</div>
+              <div className="summary-value">{tipoInfo?.label}</div>
+            </div>
+            <div className="summary-card">
+              <div className="summary-label">Entrenamientos</div>
+              <div className="summary-value">{result.meta.effFuerza} fuerza{result.meta.effRunning > 0 ? ` · ${result.meta.effRunning} running` : ""}</div>
+            </div>
+            <div className="summary-card" style={{ gridColumn: "1 / -1" }}>
+              <div className="summary-label">Duración por sesión</div>
+              <div className="summary-value">{answers.duracion} minutos</div>
+            </div>
+          </div>
+
+          <div className="section-title heading">Tu semana</div>
+          <div className="week-strip">
+            {result.days.map((d, i) => (
+              <div key={i} className={`week-chip ${d.type === "rest" ? "week-chip-rest" : ""} ${d.type === "running" ? "week-chip-running" : ""}`}>
+                <div className="week-chip-day">{d.day.slice(0, 3)}</div>
+                <div className="week-chip-label">{d.type === "rest" ? "Descanso" : d.label || "Running"}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="section-title heading">Detalle del plan</div>
+          {result.days.map((d, i) => (
+            <div className="day-card" key={i}>
+              <div className="day-card-header">
+                <div className="day-card-day heading">{d.day}</div>
+                {d.type !== "rest" && <div className="day-card-tag">{d.type === "running" ? "Running" : "Fuerza"}</div>}
+              </div>
+              {d.type === "rest" && <div className="rest-card">Hoy toca descansar 💗 tu cuerpo también progresa así.</div>}
+              {d.note && <div className="day-card-note">{d.note}</div>}
+              {d.type === "running" && (
+                <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
+                  <div style={{ marginBottom: 4 }}>{d.detalle}</div>
+                  <div className="ex-data" style={{ display: "inline-block" }}>{d.duracion}</div>
+                </div>
+              )}
+              {d.type === "fuerza" && (d.exercises || []).map((ex, j) => (
+                <div className="ex-row" key={j}>
+                  <div>{ex.name}</div>
+                  <div className="ex-data">{ex.sets}×{ex.reps} · {ex.rest}</div>
+                </div>
+              ))}
+            </div>
+          ))}
+
+          <button className="btn btn-ghost" style={{ marginTop: 8 }} onClick={reiniciar}>Volver a empezar</button>
+        </div>
+      )}
+    </div>
+  );
+}
